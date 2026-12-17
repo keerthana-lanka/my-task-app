@@ -8,41 +8,38 @@ function App() {
   const [filter, setFilter] = useState('All')
 
   useEffect(() => {
-    fetch('http://localhost:5000/api/tasks')
-      .then(res => res.json())
-      .then(data => setTasks(data.map(t => ({...t, completed: false}))))
-  }, [])
+  const saved = JSON.parse(localStorage.getItem('my-tasks') || '[]')
+  setTasks(saved)
+}, [])
 
-  async function addTask() {
-    if (input === '') return
-    const res = await fetch('http://localhost:5000/api/tasks', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title: input, priority })
-    })
-    const newTask = await res.json()
-    setTasks([...tasks, {...newTask, completed: false}])
-    setInput('')
-  }
+useEffect(() => {
+  localStorage.setItem('my-tasks', JSON.stringify(tasks))
+}, [tasks])
 
-  async function deleteTask(id) {
-    await fetch(`http://localhost:5000/api/tasks/${id}`, { method: 'DELETE' })
-    setTasks(tasks.filter(t => t._id !== id))
+  function addTask() {
+  if (!input.trim()) return
+  const newTask = {
+    _id: Date.now().toString(),
+    title: input,
+    priority: priority,
+    completed: false
   }
+  setTasks([...tasks, newTask])
+  setInput('')
+  setSuggestion('Try: Break "' + input + '" into 3 small steps!')
+}
+
+  function deleteTask(id) {
+  setTasks(tasks.filter(t => t._id !== id))
+}
 
   function toggleComplete(id) {
     setTasks(tasks.map(t => t._id === id ? {...t, completed: !t.completed} : t))
   }
 
-  async function getAISuggestion(title) {
-    const res = await fetch('http://localhost:5000/api/ai-suggest', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title })
-    })
-    const data = await res.json()
-    setSuggestion(data.suggestion)
-  }
+  function getAISuggestion(title) {
+  setSuggestion('Tip for "' + title + '": Start with 10 mins, take small break, then continue!')
+}
 
   const filteredTasks = tasks.filter(t => {
     if (filter === 'Completed') return t.completed
